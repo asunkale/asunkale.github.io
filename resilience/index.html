@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critical part resilience simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5a606b,#9aa1ad);--line:light-dark(#e3e5ea,#262b33);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#6fb3ff);--card:light-dark(#f6f7f9,#161a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0 0 .5em}h2{font-size:clamp(24px,3vw,32px);margin-top:1.6em}
+p{max-width:70ch}header,main,footer{max-width:1180px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:600;font-size:14px;color:var(--mute)}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:48px}.kicker{font-size:15px;color:var(--mute);margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;max-width:22ch}.lede{font-size:18px;max-width:64ch}
+</style>
+<header>
+<p class="kicker">Portfolio project · Atharva Sunkale, M.S. Supply Chain Management</p>
+<h1>One spare part beats a second supplier, until disruptions last for months</h1>
+<p class="lede">When a critical part fails, should you already have a spare on the shelf, a second qualified supplier, or a backup you can call in an emergency? This simulator replays thousands of years of failures, lead times and supplier disruptions to put a dollar value on each answer. Move the sliders and watch the recommendation change.</p>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin:28px 0;align-items:start}
+@media(max-width:860px){.app{grid-template-columns:1fr}}
+.ctl{background:var(--card);border-radius:10px;padding:16px 18px}
+.ctl h3{font-size:17px;margin:14px 0 6px}.ctl h3:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0}
+.f label{font-size:14px}.f output{font-size:14px;font-weight:600;color:var(--blue)}
+.f input{grid-column:1/-1;width:100%;accent-color:var(--blue);height:28px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+button{font:inherit;font-size:14px;padding:9px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.rec{border-left:4px solid var(--red);background:var(--card);border-radius:8px;padding:16px 18px}
+.rec b.big{display:block;font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:2px 0 8px}
+.rec .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px}
+.rec .nums div{font-size:14px;color:var(--mute)}.rec .nums b{display:block;font-size:22px;color:var(--ink)}
+.chart{margin:22px 0 6px}.grp{display:grid;grid-template-columns:5.5em 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.grp>span{font-size:14px}.bars{display:grid;gap:3px}
+.row{display:grid;grid-template-columns:1fr 5.2em;gap:8px;align-items:center;font-size:13px}
+.row i{display:block;height:13px;border-radius:2px}.row em{font-style:normal;text-align:right}
+.s1{background:var(--blue)}.s2{background:var(--red)}.s3{background:light-dark(#8a8f99,#7d8594)}
+.lg{font-size:14px;color:var(--mute)}.lg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px -1px 12px}
+.best td{font-weight:600}.note{font-size:14px;color:var(--mute)}
+</style>
+<main>
+<div class="app">
+<div class="ctl" id="ctl">
+<h3>Presets</h3>
+<div class="pre">
+<button id="pDef" type="button">Hotel chiller (default)</button>
+<button id="pHarsh" type="button">Long outages, costly downtime</button>
+<button id="pLead" type="button">Long lead time</button>
+</div>
+<p class="note">Illustrative inputs for a hotel central plant, set from my facilities experience. Change any of them.</p>
+<div id="fields"></div>
+<button id="rerun" type="button">Run again with new random draws</button>
+</div>
+<div>
+<div class="rec" id="rec"><b class="big">Running…</b></div>
+<div class="chart"><p class="lg"><b>Expected cost per year</b> by spares on the shelf<br><i class="s1"></i>Single supplier <i class="s2"></i>Dual suppliers <i class="s3"></i>Main + emergency backup</p><div id="chart"></div></div>
+<div class="scroll"><table id="tbl"><thead><tr><th>Strategy</th><th>Spares</th><th>Expected cost / yr</th><th>Bad-year cost</th><th>Downtime days / yr</th><th>Years with an outage</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Costs shown are the cost of resilience: holding spares, sourcing premiums and fees, and downtime. Every failure needs a replacement part whatever the strategy, so that base cost is left out. Bad-year cost is the average of the worst 5% of simulated years. Each run simulates 8,000 years per option; when two options are within a few hundred dollars, they can swap places between runs, which means they are practically equivalent.</p>
+</div>
+</div>
+</main>
+
+<style>
+.steps{display:grid;gap:8px;margin:18px 0}.step{display:grid;grid-template-columns:9.5em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.step b{color:var(--blue)}@media(max-width:600px){.step{grid-template-columns:1fr;gap:2px}}
+</style>
+<main>
+<h2>Why I built it</h2>
+<p>In May 2026 a regional water shortage hit the 550-room luxury hotel where I handled engineering procurement. I onboarded two backup water suppliers within four hours. It worked, but it was a scramble. This project asks the planned version of that question for the equipment I used to buy for: how much resilience is worth paying for before anything breaks?</p>
+
+<h2>How the model works</h2>
+<div class="steps">
+<div class="step"><b>Failures</b><span>Each installed unit fails at random (a Poisson process). With 4 chillers at 0.15 failures a year, the plant sees about 0.6 compressor failures a year.</span></div>
+<div class="step"><b>Spares</b><span>A failed unit is swapped from the shelf if a spare is there; a replacement is ordered at once (a base-stock policy). If the shelf is empty, the unit stays down until the next part arrives, and every down day costs money.</span></div>
+<div class="step"><b>Suppliers</b><span>Lead times vary (lognormal, ±30%). Each supplier also has random disruptions, such as a plant breakdown, a quality hold or a capacity crunch, during which production stops.</span></div>
+<div class="step"><b>Strategies</b><span>Single supplier; dual suppliers (order from whichever delivers first, at a small price premium and a yearly qualification cost); or a main supplier plus an emergency backup used only when the main one is disrupted, at a premium and a yearly agreement fee.</span></div>
+<div class="step"><b>Scoring</b><span>Thousands of simulated years per strategy and spares level: expected yearly cost, the average of the worst 5% of years, downtime days and the share of years with any outage.</span></div>
+</div>
+
+<h2>What it found</h2>
+<p><b>With the default inputs, one spare and a single supplier is the clear winner.</b> Going from 0 to 1 spare cuts the expected cost of resilience by about 72% (roughly $11,200 to $3,100 a year) and the share of years with an outage from about 47% to under 2%. A second supplier costs about $3,400 a year more for almost no extra protection, because the spare already covers the two-week wait.</p>
+<p><b>The answer flips as conditions get harsher.</b> Across twelve scenarios run in the Python version of this model:</p>
+<div class="scroll"><table>
+<thead><tr><th>Downtime cost / day</th><th>Disruption length</th><th>Lead time</th><th>Cheapest strategy</th></tr></thead>
+<tbody>
+<tr><td>$1,200</td><td>6 weeks</td><td>2 weeks</td><td>Single supplier + 1 spare</td></tr>
+<tr><td>$1,200</td><td>4 months</td><td>8 weeks</td><td>Single supplier + 2 spares (near tie with 1)</td></tr>
+<tr><td>$5,000</td><td>4 months</td><td>2 weeks</td><td>Backup supplier + 1 spare</td></tr>
+<tr><td>$15,000</td><td>4 months</td><td>8 weeks</td><td>Backup supplier + 2 spares</td></tr>
+</tbody></table></div>
+<p><b>Rule of thumb:</b> spares protect you against failures; a backup supplier protects you against long supplier outages. Add the backup when downtime is expensive and disruptions run for months. At these cost levels full dual sourcing never came out cheapest: its fixed overhead is too high for a part bought less than once a year.</p>
+
+<h2>Checks and limits</h2>
+<p><b>Validation:</b> with no spares, the share of years with at least one failure should be 1 − e<sup>−0.6</sup> ≈ 45%; the model gives about 47% (orders crossing into the next year add a little). Expected downtime should be about 0.6 failures × 15.5 days ≈ 9.3 days; the model gives 9.3. This in-browser version matches the Python engine within random noise.</p>
+<p><b>Limits:</b> inputs are illustrative, not company data; swap time and labour are ignored; units fail independently; a running unit's age does not change its failure rate; and the simulator looks at one part at a time.</p>
+</main>
+
+<style>footer{padding:36px 20px 56px;margin-top:40px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}</style>
+<footer>
+<p>Atharva Sunkale · asunkale@asu.edu · <a href="https://www.linkedin.com/in/atharva-sunkale">linkedin.com/in/atharva-sunkale</a> · Companion project: <a href="../inventory/">Inventory policy simulator</a> · <a href="../">All projects</a></p>
+<p>Built with Python (model and validation) and JavaScript (this interactive version). Code: <a href="code/engine.py">engine.py</a> (Monte Carlo engine), <a href="code/sens.py">sens.py</a> (scenario grid), <a href="sim.js">sim.js</a> (browser version).</p>
+</footer>
+
+<script src="sim.js"></script>
+<script>
+{
+const F=[
+ ['units','Installed units',1,10,1,4,v=>v],
+ ['lam','Failures per unit per year',0.02,0.6,0.01,0.15,v=>v.toFixed(2)],
+ ['cost','Part cost',2000,60000,1000,15000,v=>'$'+v.toLocaleString()],
+ ['ltw','Normal lead time (weeks)',1,16,1,2,v=>v+' wk'],
+ ['down','Downtime cost per day per unit',200,20000,100,1200,v=>'$'+v.toLocaleString()],
+ ['disRate','Supplier disruptions per year',0,1.5,0.05,0.3,v=>v.toFixed(2)],
+ ['disw','Disruption length (weeks)',1,26,1,6,v=>v+' wk'],
+ ['holdp','Holding cost (% of part cost per year)',5,40,1,20,v=>v+'%'],
+ ['bkp','Backup supplier price premium',0,60,5,20,v=>v+'%'],
+ ['bkFee','Backup agreement fee per year',0,10000,250,1500,v=>'$'+v.toLocaleString()],
+ ['dualp','Dual-source price premium',0,20,1,5,v=>v+'%'],
+ ['dualFee','Dual-source qualification cost per year',0,15000,500,3000,v=>'$'+v.toLocaleString()]];
+const box=document.getElementById('fields');
+box.innerHTML=F.map(([id,l,mn,mx,st,d])=>`<div class="f"><label for="${id}">${l}</label><output id="${id}o"></output><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${d}"></div>`).join('');
+const g=id=>+document.getElementById(id).value;
+const show=()=>F.forEach(([id,,,,,,f])=>document.getElementById(id+'o').textContent=f(g(id)));
+let seed=7,timer;
+const name={single:'Single supplier',dual:'Dual suppliers',backup:'Main + emergency backup'};
+const money=v=>'$'+Math.round(v).toLocaleString();
+function run(){
+  show();
+  const p={units:g('units'),lam:g('lam'),cost:g('cost'),lt:g('ltw')*7,ltCv:0.3,down:g('down'),disRate:g('disRate'),disDays:g('disw')*7,hold:g('holdp')/100,bkPrem:g('bkp')/100,bkLt:14,bkFee:g('bkFee'),dualPrem:g('dualp')/100,dualFee:g('dualFee')};
+  const R=runAll(p,8000,seed);
+  const best=R.reduce((a,b)=>b.exp<a.exp?b:a);
+  const zero=R.find(r=>r.strategy==='single'&&r.S===0);
+  document.getElementById('rec').innerHTML=`<span class="note">Cheapest option for these inputs</span><b class="big">${name[best.strategy]} + ${best.S} spare${best.S===1?'':'s'}</b><div class="nums"><div><b>${money(best.exp)}</b>expected cost / yr</div><div><b>${money(best.tail)}</b>bad-year cost</div><div><b>${best.down.toFixed(2)}</b>downtime days / yr</div><div><b>${(best.pOut*100).toFixed(1)}%</b>years with an outage</div></div><p class="note" style="margin:10px 0 0">With no spares and one supplier: ${money(zero.exp)} a year and an outage in ${(zero.pOut*100).toFixed(0)}% of years.</p>`;
+  const mx=Math.max(...R.map(r=>r.exp));
+  document.getElementById('chart').innerHTML=[0,1,2,3].map(S=>`<div class="grp"><span>${S} spare${S===1?'':'s'}</span><div class="bars">${['single','dual','backup'].map((st,i)=>{const r=R.find(x=>x.strategy===st&&x.S===S);return `<div class="row"><i class="s${i+1}" style="width:${(r.exp/mx*100).toFixed(1)}%"></i><em>${money(r.exp)}</em></div>`}).join('')}</div></div>`).join('');
+  document.querySelector('#tbl tbody').innerHTML=R.slice().sort((a,b)=>a.exp-b.exp).map(r=>`<tr class="${r===best?'best':''}"><td>${name[r.strategy]}</td><td>${r.S}</td><td>${money(r.exp)}</td><td>${money(r.tail)}</td><td>${r.down.toFixed(2)}</td><td>${(r.pOut*100).toFixed(1)}%</td></tr>`).join('');
+}
+const later=()=>{show();clearTimeout(timer);timer=setTimeout(run,150)};
+box.addEventListener('input',later);
+const set=o=>{for(const [k,v] of Object.entries(o))document.getElementById(k).value=v;run()};
+const DEF=Object.fromEntries(F.map(f=>[f[0],f[5]]));
+document.getElementById('pDef').addEventListener('click',()=>set(DEF));
+document.getElementById('pHarsh').addEventListener('click',()=>set({...DEF,down:5000,disw:17}));
+document.getElementById('pLead').addEventListener('click',()=>set({...DEF,ltw:8,disw:17}));
+document.getElementById('rerun').addEventListener('click',()=>{seed+=13;run()});
+addEventListener('DOMContentLoaded',run);
+if(document.readyState!=='loading')run();
+}
+</script>
+</body>
+</html>

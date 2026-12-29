@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atharva Sunkale · Supply chain portfolio</title>
+<meta name="description" content="Supply chain, procurement and operations projects by Atharva Sunkale: an inventory policy simulator on real retail data and a critical part resilience simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5a606b,#9aa1ad);--line:light-dark(#e3e5ea,#262b33);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#6fb3ff);--card:light-dark(#f6f7f9,#161a21)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif}
+header,main,footer{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding-top:56px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 10px;font-weight:600}
+h2{font-size:clamp(22px,3vw,28px);font-weight:600;margin:48px 0 14px}
+h3{font-size:21px;line-height:1.2;margin:0 0 8px;font-weight:600}
+p{max-width:68ch}.sub{font-size:18px;color:var(--mute);margin:0 0 16px}
+a{color:var(--blue)}
+.links{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.card{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:16/10;object-fit:contain;object-position:center;border-bottom:1px solid var(--line);background:#fff}
+.card .b p{margin:0}.card .b{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tags{font-size:13.5px;color:var(--mute)}
+.res{border-left:3px solid var(--red);padding-left:12px;margin:6px 0}
+.cta{margin-top:auto;padding-top:10px;display:flex;gap:16px;font-size:15px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 28px}
+.skills div{border-top:1px solid var(--line);padding:10px 0}.skills b{display:block;font-size:15px}
+.skills span{font-size:15px;color:var(--mute)}
+footer{padding:36px 20px 56px;margin-top:56px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+<h1>Atharva Sunkale</h1>
+<p class="sub">M.S. Supply Chain Management candidate · B.E. Mechanical Engineering · Tempe, Arizona</p>
+<p>Two years in facilities engineering at a 550-room luxury hotel, where I handled engineering procurement for 22 suppliers and 300+ spare-part SKUs, ran safety audits, and kept a 24/7 operation running. These projects take the questions I faced on the job and answer them with data. I am looking for Summer 2027 internships in supply chain, procurement and operations.</p>
+<div class="links"><a href="mailto:asunkale@asu.edu">asunkale@asu.edu</a><a href="https://www.linkedin.com/in/atharva-sunkale">LinkedIn</a></div>
+</header>
+
+<main>
+<h2>Projects</h2>
+<div class="grid">
+<article class="card">
+<img src="inventory/policy.png" alt="Bar chart comparing total cost and fill rate of four inventory policies">
+<div class="b">
+<h3>Inventory policy simulator</h3>
+<p class="tags">Python · Excel/VBA · Power BI · real retail data (1M+ transactions)</p>
+<p>Which replenishment policy should a planner use? I replayed 53 weeks of real demand for 20 SKUs under four policies, with forecasts chosen per demand pattern.</p>
+<p class="res">Forecast-driven reorder point + EOQ raised fill rate from 93.8% to 99.3% and cut total inventory cost 48% vs. Min/Max.</p>
+<div class="cta"><a href="inventory/">Read the case study</a><a href="inventory/#files">Files and code</a></div>
+</div>
+</article>
+<article class="card">
+<img src="resilience/thumb.png" alt="Simulator results card recommending a single supplier plus one spare, with cost bars by strategy">
+<div class="b">
+<h3>Critical part resilience simulator</h3>
+<p class="tags">Monte Carlo · Python · JavaScript · interactive</p>
+<p>Spare on the shelf, second supplier, or emergency backup? A live tool that simulates failures, lead times and supplier disruptions and prices each strategy.</p>
+<p class="res">One spare cut expected resilience cost 72% and outage years from 47% to under 2%; a backup supplier pays off only when disruptions last months.</p>
+<div class="cta"><a href="resilience/">Try the simulator</a><a href="resilience/code/">Code</a></div>
+</div>
+</article>
+</div>
+
+<h2>Skills</h2>
+<div class="skills">
+<div><b>Procurement</b><span>RFQ / RFI / RFP, supplier scorecards, bid comparison, price negotiation, purchase requisitions</span></div>
+<div><b>Inventory and planning</b><span>Min/Max, safety stock, reorder point, EOQ, demand forecasting, simulation</span></div>
+<div><b>Operations</b><span>Lean, 5S, Gemba walks, fishbone analysis, preventive maintenance, ISO 45001 audits</span></div>
+<div><b>Tools</b><span>Excel (VBA, Power Query, pivots), Power BI, Tableau, Python, SAP S/4HANA</span></div>
+</div>
+</main>
+
+<footer>
+<p>Atharva Sunkale · <a href="mailto:asunkale@asu.edu">asunkale@asu.edu</a> · <a href="https://www.linkedin.com/in/atharva-sunkale">linkedin.com/in/atharva-sunkale</a></p>
+<p>Project inputs marked as illustrative are assumptions, not company data.</p>
+</footer>
+</body>
+</html>

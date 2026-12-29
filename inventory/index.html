@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory policy simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5a606b,#9aa1ad);--line:light-dark(#e3e5ea,#262b33);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#6fb3ff);--card:light-dark(#f6f7f9,#161a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0 0 .5em}
+h2{font-size:clamp(24px,3vw,32px);margin-top:1.6em}
+p{max-width:70ch}
+main,header,footer{max-width:1180px;margin:0 auto;padding:0 20px}
+figure{margin:24px 0}figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;background:#fff}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:600;font-size:14px;color:var(--mute)}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:48px}
+.kicker{font-size:15px;color:var(--mute);margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;max-width:22ch}
+.lede{font-size:18px;max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:28px 0 8px}
+.kpi{background:var(--card);border-radius:8px;padding:16px 18px}
+.kpi b{display:block;font-size:30px;line-height:1.1}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi .up{color:var(--blue)}.kpi .warn{color:var(--red)}
+</style>
+<header>
+<p class="kicker">Portfolio case study · Atharva Sunkale, M.S. Supply Chain Management</p>
+<h1>Forecast-driven reorder points cut inventory cost 48% and lifted fill rate to 99.3%</h1>
+<p class="lede">I replayed a real retailer's 2011 sales, week by week, for 20 SKUs under four replenishment policies. A rule-of-thumb Min/Max policy lost 18,500 units of sales; a reorder point that updates from the forecast lost 2,200, at about half the total cost.</p>
+<div class="kpis">
+<div class="kpi"><b class="up">93.8% → 99.3%</b><span>Fill rate, Min/Max vs. dynamic ROP + EOQ</span></div>
+<div class="kpi"><b class="up">$33.5K → $17.3K</b><span>Total annual cost (holding + ordering + lost sales), −48%</span></div>
+<div class="kpi"><b class="up">18,493 → 2,173</b><span>Units of demand lost to stockouts</span></div>
+<div class="kpi"><b class="warn">$25.3K → $38.2K</b><span>Average inventory value, +51%: the price of the extra service</span></div>
+</div>
+</header>
+
+<main>
+<figure><img src="policy.png" alt="Bar charts comparing fill rate, average inventory value and total cost for four inventory policies"><figcaption>Test year Dec 2010 – Dec 2011, 20 SKUs, 2-week lead time, 95% service target. Simulated in Python and reproduced in an Excel/VBA tool.</figcaption></figure>
+
+<h2>The question</h2>
+<p>Many small businesses, hotels and MRO stores (including the one I bought for at a 550-room luxury hotel) set Min/Max levels once a year from average demand. Does a forecast-driven policy actually pay for the extra inventory it holds, and does the answer change with the type of demand?</p>
+
+<h2>Data and method</h2>
+<p><b>Data:</b> Online Retail II (UCI Machine Learning Repository, CC BY 4.0), 1,067,371 transactions from a UK gift-ware retailer, Dec 2009 – Dec 2011. After removing cancellations, returns, non-product codes and duplicates: 1,003,214 rows, rolled up to weekly units per SKU over 105 full weeks.</p>
+</main>
+
+<style>
+.steps{display:grid;gap:8px;margin:18px 0}
+.step{display:grid;grid-template-columns:9.5em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.step b{color:var(--blue)}
+@media(max-width:600px){.step{grid-template-columns:1fr;gap:2px}}
+</style>
+<main>
+<div class="steps">
+<div class="step"><b>Select SKUs</b><span>20 items across ABC value classes and the four Syntetos–Boylan demand types (6 smooth, 5 erratic, 4 intermittent, 5 lumpy), each sold across both years.</span></div>
+<div class="step"><b>Forecast</b><span>Naive, 4- and 12-week moving average, exponential smoothing, Croston and SBA. Weeks 1–26 tune parameters, weeks 27–52 pick a method per SKU, weeks 53–105 are an untouched test year scored by MASE and bias.</span></div>
+<div class="step"><b>Set policies</b><span>Safety stock = z·σ·√LT from forecast error; reorder point; EOQ; rule-of-thumb Min/Max; periodic review (R = 4 weeks). Unit cost 50% of price, holding 25%/yr, $50 per order, 2-week lead time, z = 1.645.</span></div>
+<div class="step"><b>Simulate</b><span>53 weeks per SKU and policy: receive orders, serve demand, lose what can't be served, check inventory position, order. Cost = holding + ordering + lost margin.</span></div>
+<div class="step"><b>Stress test</b><span>Lost-sale cost at 100%, 50% and 25% of margin; lead time doubled from 2 to 4 weeks.</span></div>
+</div>
+
+<h2>Forecasting: match the method to the demand pattern</h2>
+<p>Choosing a method per SKU beat the naive baseline by about 10–15% on smooth, erratic and intermittent items. On seasonal lumpy items, naive won: Croston assumes stable demand and lags the season.</p>
+<div class="scroll"><table>
+<thead><tr><th>Demand type</th><th>Naive MASE</th><th>Best single method</th><th>Chosen per SKU</th></tr></thead>
+<tbody>
+<tr><td>Smooth</td><td>0.93</td><td>0.78 (MA-12)</td><td>0.82</td></tr>
+<tr><td>Erratic</td><td>0.90</td><td>0.80 (SES)</td><td>0.83</td></tr>
+<tr><td>Intermittent</td><td>0.69</td><td>0.62 (MA-4)</td><td>0.62</td></tr>
+<tr><td>Lumpy</td><td>0.91</td><td>0.91 (Naive)</td><td>0.97</td></tr>
+</tbody></table></div>
+<figure><img src="forecast.png" alt="Weekly forecast versus actual demand in the test year for four example SKUs"><figcaption>Test-year forecast vs. actual. The ribbon reel and hot water bottle show near-zero sales for about eight months of 2011 after steady off-season sales in 2010: likely stockouts, not missing demand.</figcaption></figure>
+
+<h2>Results by policy</h2>
+<div class="scroll"><table>
+<thead><tr><th>Policy</th><th>Fill rate</th><th>Avg inventory</th><th>Orders</th><th>Lost units</th><th>Total cost / yr</th></tr></thead>
+<tbody>
+<tr><td>Min/Max (rule of thumb)</td><td>93.8%</td><td>$25,337</td><td>160</td><td>18,493</td><td>$33,515</td></tr>
+<tr><td>ROP + EOQ, static</td><td>98.2%</td><td>$39,197</td><td>93</td><td>5,427</td><td>$19,714</td></tr>
+<tr><td><b>ROP + EOQ, dynamic</b></td><td><b>99.3%</b></td><td>$38,158</td><td>93</td><td><b>2,173</b></td><td><b>$17,301</b></td></tr>
+<tr><td>Periodic review (R, S)</td><td>98.8%</td><td>$43,424</td><td>200</td><td>3,616</td><td>$24,508</td></tr>
+</tbody></table></div>
+</main>
+
+<style>
+.bars{margin:18px 0;display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:8.5em 1fr 4em;gap:10px;align-items:center;font-size:15px}
+.track{display:grid;gap:3px}
+.track i{display:block;height:12px;border-radius:2px}
+.mm{background:var(--red)}.dy{background:var(--blue)}
+.legend{font-size:14px;color:var(--mute)}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px -1px 12px}
+</style>
+<main>
+<h2>Where Min/Max fails: erratic and lumpy demand</h2>
+<p>Fill rate by demand type. Averages ignore variability, so Min/Max runs out on the SKUs that swing. For smooth items any policy works; for cheap, slow items, EOQ over-orders (about 5× the stock of Min/Max), so it should be capped.</p>
+<p class="legend"><i class="mm"></i>Min/Max <i class="dy"></i>ROP + EOQ, dynamic</p>
+<div class="bars" id="bars"></div>
+
+<h2>Stress tests</h2>
+<p><b>Is the result just my lost-sale assumption?</b> No. Even if a lost sale costs only a quarter of the margin, because shoppers often buy a substitute, the dynamic policy is still cheapest: $15.1K vs. $19.2K for Min/Max (at 50%: $15.8K vs. $24.0K).</p>
+<p><b>What does lead time cost?</b> Doubling supplier lead time from 2 to 4 weeks raised the dynamic policy's annual cost from $17.3K to $25.2K and dropped Min/Max's fill rate to 90.9%. Lead time is worth negotiating, not just accepting.</p>
+
+<h2>Recommendations</h2>
+<p><b>1.</b> Replace Min/Max with forecast-driven reorder points on erratic and lumpy SKUs, where it pays most. <b>2.</b> Keep simple rules for smooth SKUs. <b>3.</b> Cap EOQ on cheap, slow items to a few months of supply. <b>4.</b> Flag long zero-sales stretches as probable stockouts before forecasting, so the next plan doesn't repeat them.</p>
+<p><b>Limits:</b> costs are textbook assumptions, demand is sales (censored by stockouts), lead time is constant, and the model is single-location. Each is a lever in the simulator.</p>
+
+<h2>The tools</h2>
+<p>Python (pandas) for cleaning, classification, forecasting and simulation; an Excel workbook with live formulas and a one-click VBA <i>Run Simulation</i> button that replays all 20 SKUs × 4 policies × 53 weeks for any service level, lead time or cost input; and a Power BI dashboard on a star-schema model.</p>
+<figure><img src="dashboard.png" alt="Power BI dashboard with policy slicer, KPI cards, fill rate chart and stacked cost breakdown chart"><figcaption>Power BI dashboard: the policy slicer drives the KPI cards; the cost chart splits each policy into ordering, holding and lost-sales cost.</figcaption></figure>
+<figure><img src="patterns.png" alt="Weekly demand for four SKUs showing smooth, erratic, intermittent and lumpy patterns"><figcaption>The four demand patterns in the data, Dec 2009 – Dec 2011.</figcaption></figure>
+</main>
+
+<main>
+<h2 id="files">Files and code</h2>
+<ul>
+<li><a href="files/Inventory_Simulator.xlsx" download>Excel simulator</a> (add the <a href="files/InventorySimulator.bas" download>VBA module</a> and save as .xlsm to run the macro)</li>
+<li><a href="files/Step6_Simulation_Results.xlsx" download>Full simulation results</a></li>
+<li><a href="files/PowerBI_Data_Pack.zip" download>Power BI data pack</a> (star schema CSVs)</li>
+<li><a href="code/">Python pipeline</a>: load, clean, classify, forecast, set policies, simulate</li>
+</ul>
+</main>
+<style>footer{padding:36px 20px 56px;margin-top:40px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}</style>
+<footer>
+<p>Atharva Sunkale · asunkale@asu.edu · <a href="https://www.linkedin.com/in/atharva-sunkale">linkedin.com/in/atharva-sunkale</a> · <a href="../">All projects</a> · <a href="../resilience/">Critical part resilience simulator</a></p>
+<p>Data: Chen, D. (2012). Online Retail II. UCI Machine Learning Repository, CC BY 4.0. Cost inputs are assumptions, not company figures.</p>
+</footer>
+
+<script>
+{
+const rows=[['Smooth',99.4,99.8],['Erratic',87.5,99.1],['Intermittent',99.9,100],['Lumpy',85.2,96.2]];
+const w=v=>((v-80)/20*100).toFixed(1)+'%';
+document.getElementById('bars').innerHTML=rows.map(([k,a,b])=>`<div class="bar"><span>${k}</span><div class="track"><i class="mm" style="width:${w(a)}"></i><i class="dy" style="width:${w(b)}"></i></div><span>${a}%<br>${b}%</span></div>`).join('')+'<p class="legend">Bars start at 80%.</p>';
+}
+</script>
+</body>
+</html>
