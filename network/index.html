@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service parts network designer</title>
+<meta name="claude:search" content="An interactive facility-location model that decides where to put spare-parts depots across Arizona cities so technicians reach repairs fast at the lowest yearly cost. A slider changes depot cost, buttons set a service promise, and a map shows which depots open and which cities each one serves, with cost and drive-time results. Styled like a printed report with a map, results card and bar comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5a606b,#9aa1ad);--line:light-dark(#e3e5ea,#262b33);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#6fb3ff);--card:light-dark(#f6f7f9,#161a21);--land:light-dark(#f1ece2,#1b2028)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+header,main,footer{max-width:1180px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.06;margin:0 0 14px;font-weight:600;max-width:24ch}
+h2{font-size:clamp(23px,3vw,30px);font-weight:600;margin:1.7em 0 .5em;line-height:1.15}
+p{max-width:70ch}a{color:var(--blue)}
+.kicker{font-size:15px;color:var(--mute);margin:0 0 12px}header{padding-top:48px}.lede{font-size:18px;max-width:66ch}
+.app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin:26px 0;align-items:start}
+@media(max-width:880px){.app{grid-template-columns:1fr}}
+.map{background:var(--card);border-radius:12px;padding:8px}
+svg{display:block;width:100%;height:auto}
+.ctl{background:var(--card);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.ctl label{font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.ctl output{font-weight:600;color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{font:inherit;font-size:14px;padding:8px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f1217)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.rec{border-left:4px solid var(--red);background:var(--card);border-radius:8px;padding:16px 18px}
+.rec b.big{display:block;font-size:clamp(22px,2.8vw,30px);line-height:1.15;margin:2px 0 6px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.nums div{font-size:14px;color:var(--mute)}.nums b{display:block;font-size:22px;color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+.bars{margin-top:14px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:2px;background:var(--blue)}.bar.on i{background:var(--red)}.bar em{font-style:normal;text-align:right}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:14px;color:var(--mute);font-weight:600}
+.steps{display:grid;gap:6px}.step{display:grid;grid-template-columns:9.5em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.step b{color:var(--blue)}
+@media(max-width:600px){.step{grid-template-columns:1fr;gap:2px}}
+footer{padding:36px 20px 56px;margin-top:40px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+#status{font-size:15px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<p class="kicker">Portfolio project · Atharva Sunkale, M.S. Supply Chain Management</p>
+<h1>Cheap depots buy fast service for free; costly ones make a 90% promise expensive</h1>
+<p class="lede">Where should a facilities services company keep spare parts so technicians across Arizona can fix things quickly, at the lowest yearly cost? This tool shows the answers of a facility-location model solved in Python (PuLP with the HiGHS solver) for 60 scenarios. Change the depot cost and the service promise and watch the network redraw.</p>
+</header>
+
+<main>
+<p id="status">Loading model results…</p>
+<div class="app" id="app" hidden>
+  <div class="map"><svg id="map" viewBox="0 0 600 640" role="img" aria-label="Map of Arizona showing open depots and the cities each serves"></svg>
+  <p class="note" style="margin:4px 8px 6px">Dots are the 91 incorporated cities and towns (size = population). Red squares are open depots; lines show which depot serves each city. Outline is schematic.</p></div>
+  <div>
+    <div class="ctl">
+      <label for="cost">Yearly cost per depot <output id="costo"></output></label>
+      <input type="range" id="cost" min="0" max="9" step="1" value="0">
+      <p class="note" style="margin:2px 0 12px">Lease plus holding a parts kit.</p>
+      <span style="font-size:15px">Service promise: share of people a technician reaches within 60 minutes</span>
+      <div class="seg" id="tg"></div>
+    </div>
+    <div class="rec" id="rec"></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div>
+
+<h2>Why I built it</h2>
+<p>For two years I worked in facilities engineering at a 550-room luxury hotel, where a missing spare part meant a technician waiting and a guest complaint. Stocking spares is one half of the problem; my <a href="../resilience/">resilience simulator</a> asks how many to hold. This project asks the other half: when a company serves many sites, where should the parts live?</p>
+
+<h2>How the model works</h2>
+<div class="steps">
+<div class="step"><b>Sites</b><span>All 91 incorporated Arizona cities and towns, with 2025 Census population estimates and 2026 Census Gazetteer coordinates. Service calls scale with population (5 per 1,000 residents a year).</span></div>
+<div class="step"><b>Travel time</b><span>Great-circle distance between city centres × 1.25 for road circuity, at 50 mph, plus an in-city leg of 0.38 × √(land area) at 30 mph. The in-city leg fixes a flaw in my first version, where anyone living in a depot city was "0 minutes" away.</span></div>
+<div class="step"><b>Decisions</b><span>Which of the 20 largest cities get a depot (yes/no), and which depot serves each city (yes/no): a mixed-integer program with 1,840 binary variables.</span></div>
+<div class="step"><b>Objective</b><span>Minimize yearly cost: technician round-trip driving at $1.60 per minute, plus the fixed cost of every open depot.</span></div>
+<div class="step"><b>Service rule</b><span>Optionally, at least X% of people must be reachable within 60 minutes. The best any network of these 20 candidates can do is about 93%; the rest live in remote towns far from every candidate.</span></div>
+</div>
+
+<h2>What it found</h2>
+<div class="scroll"><table id="tbl"><thead><tr><th>Depot cost / yr</th><th>Cheapest network</th><th>Reach in 60 min</th><th>With a 90% promise</th><th>Cost of the promise</th></tr></thead><tbody></tbody></table></div>
+<p><b>Cheap depots:</b> the lowest-cost network already reaches about 92–93% of people within an hour, so a 90% promise costs nothing extra. <b>Expensive depots:</b> the cheapest network shrinks to two or three depots, and holding a 90% promise adds up to about a fifth to the yearly bill. That is the decision a leader actually faces: is the promise worth the money?</p>
+<p><b>Not obvious:</b> when depots are expensive and the promise is 90%, the model drops the Phoenix depot and covers the Valley from Glendale and Gilbert on either side. More depots are also not always "the old set plus one": optimal sets change shape as the number grows.</p>
+
+<h2>Limits</h2>
+<p>Costs and call rates are illustrative assumptions, not company data. Travel uses straight-line distance with a road factor, not a road network; demand is spread by population, not real equipment counts; each depot is assumed to hold every part. Remote towns beyond every candidate's 60-minute reach need a different service model, such as a parts locker or a contracted local technician.</p>
+</main>
+
+<footer>
+<p>Atharva Sunkale · asunkale@asu.edu · <a href="https://www.linkedin.com/in/atharva-sunkale">linkedin.com/in/atharva-sunkale</a> · <a href="../">All projects</a> · Code: <a href="code/">Python (pandas, PuLP, HiGHS)</a></p>
+<p>Data: U.S. Census Bureau, Vintage 2025 city and town population estimates; 2026 Gazetteer place file.</p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>'$'+(v>=1e6?(v/1e6).toFixed(2)+'M':Math.round(v/1e3)+'K');
+const short=n=>n.replace(/ (city|town)$/,'');
+// schematic Arizona outline (lon, lat)
+const AZ=[[-114.82,32.49],[-111.07,31.33],[-109.05,31.33],[-109.05,37.0],[-114.05,37.0],[-114.05,36.19],[-114.74,36.01],[-114.57,35.17],[-114.63,34.87],[-114.43,34.27],[-114.52,33.03],[-114.72,32.72]];
+const W=600,H=640,x0=-115.1,x1=-108.8,y0=31.1,y1=37.2;
+const px=lon=>(lon-x0)/(x1-x0)*W, py=lat=>(y1-lat)/(y1-y0)*H;
+let D,ci=0,ti=0,costs,targets;
+function find(c,t){return D.scen.find(s=>s.cost===c&&s.target===t)}
+function stats(s){
+  let P=0,T=0,F=0,worst=0,wn='';
+  D.sites.forEach((c,i)=>{const tt=D.t[i][D.cands.indexOf(s.assign[i])];P+=c.p;T+=c.p*tt;if(tt<=60)F+=c.p;if(tt>worst){worst=tt;wn=c.n}});
+  return {avg:T/P,within:100*F/P,worst,wn,total:s.travel+s.fixed};
+}
+function draw(){
+  const c=costs[ci],t=targets[ti],s=find(c,t),st=stats(s);
+  $('costo').textContent=money(c);
+  document.querySelectorAll('#tg button').forEach((b,k)=>b.setAttribute('aria-pressed',k===ti));
+  const S=D.sites;
+  let g=`<polygon points="${AZ.map(p=>px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)).join(' ')}" fill="var(--land)" stroke="var(--line)" stroke-width="2"/>`;
+  g+=S.map((c2,i)=>{const d=S[s.assign[i]];return `<line x1="${px(c2.lon).toFixed(1)}" y1="${py(c2.lat).toFixed(1)}" x2="${px(d.lon).toFixed(1)}" y2="${py(d.lat).toFixed(1)}" stroke="var(--blue)" stroke-opacity=".35" stroke-width="1.2"/>`}).join('');
+  g+=S.map(c2=>`<circle cx="${px(c2.lon).toFixed(1)}" cy="${py(c2.lat).toFixed(1)}" r="${(2+Math.sqrt(c2.p)/170).toFixed(1)}" fill="var(--blue)" fill-opacity=".55"/>`).join('');
+  const placed=[];
+  g+=s.open.map(j=>{const d=S[j],X=px(d.lon),Y0=py(d.lat);const near=placed.some(p=>Math.abs(p[0]-X)<70&&Math.abs(p[1]-Y0)<22);placed.push([X,Y0]);const Y=near?Y0+32:Y0;return `<rect x="${(X-7).toFixed(1)}" y="${(Y0-7).toFixed(1)}" width="14" height="14" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/><text x="${(X+10).toFixed(1)}" y="${(Y-9).toFixed(1)}" font-size="15" font-weight="600" fill="var(--ink)" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${esc(short(d.n))}</text>`}).join('');
+  $('map').innerHTML=g;
+  const base=find(c,0),bst=stats(base);
+  $('rec').innerHTML=`<span class="note">${t?'Cheapest network that reaches at least '+esc(t)+'% within 60 min':'Cheapest network, no service promise'}</span>
+  <b class="big">${s.open.length} depot${s.open.length>1?'s':''}: ${esc(s.open.map(j=>short(S[j].n)).join(', '))}</b>
+  <div class="nums"><div><b>${money(st.total)}</b>total cost per year</div><div><b>${st.within.toFixed(1)}%</b>of people within 60 min</div>
+  <div><b>${st.avg.toFixed(1)} min</b>average drive to a job</div><div><b>${t&&st.total>bst.total?'+'+money(st.total-bst.total):'$0'}</b>extra cost of the promise</div></div>
+  <p class="note" style="margin:10px 0 0">Driving ${money(s.travel)} + depots ${money(s.fixed)}. Farthest city: ${esc(short(st.wn))}, ${Math.round(st.worst)} min.</p>`;
+  const rows=targets.map((tt,k)=>{const z=find(c,tt);return {k,tt,v:z.travel+z.fixed}});
+  const mx=Math.max(...rows.map(r=>r.v));
+  $('bars').innerHTML=`<p class="note" style="margin:0 0 4px">Yearly cost of each promise at ${money(c)} per depot</p>`+rows.map(r=>`<div class="bar${r.k===ti?' on':''}"><span>${r.tt?esc(r.tt)+'%':'No promise'}</span><i style="width:${(r.v/mx*100).toFixed(1)}%"></i><em>${r.v>rows[0].v?'+'+money(r.v-rows[0].v):money(r.v)}</em></div>`).join('')+`<p class="note" style="margin:4px 0 0">Bars show total yearly cost; labels show the extra cost over no promise.</p>`;
+}
+function table(){
+  const t90=targets.includes(90)?90:targets[1];
+  $('tbl').tBodies[0].innerHTML=costs.map(c=>{const a=find(c,0),b=find(c,t90),sa=stats(a),sb=stats(b);
+    return `<tr><td>${money(c)}</td><td>${a.open.length} depots · ${money(sa.total)}</td><td>${sa.within.toFixed(1)}%</td><td>${b.open.length} depots · ${money(sb.total)}</td><td>${sb.total>sa.total?'+'+money(sb.total-sa.total)+' ('+(100*(sb.total-sa.total)/sa.total).toFixed(0)+'%)':'$0'}</td></tr>`}).join('');
+}
+async function load(){
+  try{
+    const r=await fetch('page_data.json');D=await r.json();
+    costs=[...new Set(D.scen.map(s=>s.cost))].sort((a,b)=>a-b);
+    targets=[...new Set(D.scen.map(s=>s.target))].sort((a,b)=>a-b);
+    $('cost').max=costs.length-1;
+    $('tg').innerHTML=targets.map((t,k)=>`<button type="button" id="t${k}" aria-pressed="false">${t?esc(t)+'%':'No promise'}</button>`).join('');
+    document.querySelectorAll('#tg button').forEach((b,k)=>b.addEventListener('click',()=>{ti=k;draw()}));
+    $('cost').addEventListener('input',e=>{ci=+e.target.value;draw()});
+    $('status').hidden=true;$('app').hidden=false;table();draw();
+  }catch(e){$('status').textContent='Could not load the model results (page_data.json).'}
+}
+load();
+}
+</script>
+</body>
+</html>

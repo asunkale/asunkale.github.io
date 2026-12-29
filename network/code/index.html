@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Network designer code</title><style>:root{color-scheme:light dark}body{font:16px/1.6 Georgia,serif;max-width:760px;margin:48px auto;padding:0 20px}a{color:#0b4f8a}@media(prefers-color-scheme:dark){body{background:#0f1217;color:#e8eaee}a{color:#6fb3ff}}</style></head><body>
+<h1>Service parts network designer: code</h1>
+<p>Python scripts in run order. Requires pandas, PuLP 2.9 and highspy (HiGHS solver). Data: U.S. Census Bureau sub-est2025_4.csv and 2026_gaz_place_04.txt.</p>
+<ul>
+<li><a href="step2_data.py">step2_data.py</a>: joins Census population and coordinates into 91 Arizona cities</li>
+<li><a href="step3_pmedian.py">step3_pmedian.py</a>: p-median model, best 3 depot locations</li>
+<li><a href="step4_tradeoff.py">step4_tradeoff.py</a>: service vs. number of depots (1 to 8)</li>
+<li><a href="step5_network.py">step5_network.py</a>: cost-minimizing network with in-city travel, service-level rule and depot-cost sensitivity</li>
+<li><a href="step6_export.py">step6_export.py</a>: solves 60 scenarios and exports page_data.json for the interactive page</li>
+</ul>
+<p><a href="../">Back to the project</a></p></body></html>
