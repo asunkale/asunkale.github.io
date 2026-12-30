@@ -19,7 +19,7 @@ h3{font-size:21px;line-height:1.2;margin:0 0 8px;font-weight:600}
 p{max-width:68ch}.sub{font-size:18px;color:var(--mute);margin:0 0 16px}
 a{color:var(--blue)}
 .links{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:24px}
 .card{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .card img{width:100%;aspect-ratio:16/10;object-fit:contain;object-position:center;border-bottom:1px solid var(--line);background:#fff}
 .card .b p{margin:0}.card .b{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
@@ -73,12 +73,22 @@ footer{padding:36px 20px 56px;margin-top:56px;border-top:1px solid var(--line);f
 <div class="cta"><a href="network/">Explore the model</a><a href="network/code/">Code</a></div>
 </div>
 </article>
+<article class="card">
+<img src="slotting/thumb.png" alt="Warehouse floor plan heat map with a picker's route and walking distance by slotting rule">
+<div class="b">
+<h3>Warehouse slotting optimizer</h3>
+<p class="tags">Slotting · Python (pandas, NumPy) · real orders (500K+ pick lines)</p>
+<p>Where should each product live so pickers walk the least? Three slotting rules tested on a 2,400-bin layout, scored on six months of real orders the layout never saw.</p>
+<p class="res">Fast movers at the front of every aisle cut walking 36% vs. random; filling the nearest aisles first cut 23%, and only ties on small orders.</p>
+<div class="cta"><a href="slotting/">See the routes</a><a href="slotting/code/">Code</a></div>
+</div>
+</article>
 </div>
 
 <h2>Skills</h2>
 <div class="skills">
 <div><b>Procurement</b><span>RFQ / RFI / RFP, supplier scorecards, bid comparison, price negotiation, purchase requisitions</span></div>
-<div><b>Inventory and planning</b><span>Min/Max, safety stock, reorder point, EOQ, demand forecasting, simulation, facility location (MILP)</span></div>
+<div><b>Inventory and planning</b><span>Min/Max, safety stock, reorder point, EOQ, demand forecasting, simulation, facility location (MILP), warehouse slotting (ABC)</span></div>
 <div><b>Operations</b><span>Lean, 5S, Gemba walks, fishbone analysis, preventive maintenance, ISO 45001 audits</span></div>
 <div><b>Tools</b><span>Excel (VBA, Power Query, pivots), Power BI, Tableau, Python (pandas, PuLP), SAP S/4HANA</span></div>
 </div>

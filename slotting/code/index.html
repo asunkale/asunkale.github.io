@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Warehouse slotting code</title><style>:root{color-scheme:light dark}body{font:16px/1.6 Georgia,serif;max-width:760px;margin:48px auto;padding:0 20px}a{color:#0b4f8a}@media(prefers-color-scheme:dark){body{background:#0f1217;color:#e8eaee}a{color:#6fb3ff}}</style></head><body>
+<h1>Warehouse slotting optimizer: code</h1>
+<p>Python scripts in run order. Requires pandas, NumPy and openpyxl. Data: UCI Online Retail II (online_retail_II.xlsx, sheet "Year 2010-2011").</p>
+<ul>
+<li><a href="step1_orders.py">step1_orders.py</a>: cleans the raw orders into 517,256 pick lines (one per product per order)</li>
+<li><a href="step2_slotting.py">step2_slotting.py</a>: learns popularity from Dec–May, slots 2,400 bins by three rules and scores walking distance on 11,355 Jun–Dec orders</li>
+<li><a href="step3_export.py">step3_export.py</a>: exports heat maps, sample routes and results to page_data.json</li>
+</ul>
+<p><a href="../">Back to the project</a></p></body></html>

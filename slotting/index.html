@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse slotting optimizer</title>
+<meta name="claude:search" content="An interactive warehouse slotting study that tests three ways of placing products in a 2,400-bin picking area (random, fast movers at the front of every aisle, fast movers in the nearest aisles) on 11,355 real wholesale orders, and draws a picker's route and a heat map of where picks land. Styled like a printed report with a warehouse floor plan, results card and bar comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5a606b,#9aa1ad);--line:light-dark(#e3e5ea,#262b33);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#6fb3ff);--card:light-dark(#f6f7f9,#161a21);--rack:light-dark(#e9ebef,#222832)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+header,main,footer{max-width:1180px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.06;margin:0 0 14px;font-weight:600;max-width:24ch}
+h2{font-size:clamp(23px,3vw,30px);font-weight:600;margin:1.7em 0 .5em;line-height:1.15}
+p{max-width:70ch}a{color:var(--blue)}
+.kicker{font-size:15px;color:var(--mute);margin:0 0 12px}header{padding-top:48px}.lede{font-size:18px;max-width:66ch}
+.app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin:26px 0;align-items:start}
+@media(max-width:880px){.app{grid-template-columns:1fr}}
+.map{background:var(--card);border-radius:12px;padding:8px}
+svg{display:block;width:100%;height:auto}
+.ctl{background:var(--card);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.ctl span.lab{font-size:15px;display:block;margin-top:4px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+button{font:inherit;font-size:14px;padding:8px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f1217)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.rec{border-left:4px solid var(--red);background:var(--card);border-radius:8px;padding:16px 18px}
+.rec b.big{display:block;font-size:clamp(22px,2.8vw,30px);line-height:1.15;margin:2px 0 6px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.nums div{font-size:14px;color:var(--mute)}.nums b{display:block;font-size:22px;color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+.bars{margin-top:14px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.6em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:2px;background:var(--blue)}.bar.on i{background:var(--red)}.bar em{font-style:normal;text-align:right}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:14px;color:var(--mute);font-weight:600}
+td.win{font-weight:600;color:var(--red)}
+.steps{display:grid;gap:6px}.step{display:grid;grid-template-columns:9.5em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.step b{color:var(--blue)}
+@media(max-width:600px){.step{grid-template-columns:1fr;gap:2px}}
+footer{padding:36px 20px 56px;margin-top:40px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+#status{font-size:15px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+<p class="kicker">Portfolio project · Atharva Sunkale, M.S. Supply Chain Management</p>
+<h1>Fast movers at the front of every aisle cut picker walking by a third on real orders</h1>
+<p class="lede">Where should each product live in a warehouse so pickers walk the least? I tested three slotting rules in Python on a year of real orders from an online wholesaler: the layout was set from the first six months and judged on 11,355 orders from the next six it had never seen. Pick a rule and an order to watch the picker's route.</p>
+</header>
+
+<main>
+<p id="status">Loading results…</p>
+<div class="app" id="app" hidden>
+  <div class="map"><svg id="wh" viewBox="0 0 600 560" role="img" aria-label="Warehouse floor plan with 24 aisles, a heat map of where picks land, and the picker's route for the chosen order"></svg>
+  <p class="note" style="margin:4px 8px 6px">24 aisles × 50 bays, racks on both sides (2,400 bins). Darker red = more picks in the test period. The picker starts at the bottom-left dock, walks the front aisle, and goes into each aisle only as deep as needed (return routing).</p></div>
+  <div>
+    <div class="ctl">
+      <span class="lab">Slotting rule</span>
+      <div class="seg" id="rules"></div>
+      <span class="lab">Real order from the test period</span>
+      <div class="seg" id="ords"></div>
+    </div>
+    <div class="rec" id="rec"></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div>
+
+<h2>Why I built it</h2>
+<p>For two years I worked in facilities engineering at a 550-room luxury hotel, buying and tracking more than 300 spare-part SKUs. My <a href="../inventory/">inventory</a> and <a href="../resilience/">resilience</a> projects ask how much to hold; my <a href="../network/">network designer</a> asks where to hold it. This one goes inside the building: once the stock is there, where should each item sit so it can be picked fast?</p>
+
+<h2>How the study works</h2>
+<div class="steps">
+<div class="step"><b>Orders</b><span>UCI Online Retail II, a UK online wholesaler, Dec 2010 – Dec 2011: 517,256 pick lines in 19,773 orders across 3,900 products, after removing cancellations, returns, postage and fees. Each product on an order is one stop at one bin.</span></div>
+<div class="step"><b>Honest test</b><span>Product popularity is learned from Dec–May only. Every rule is then scored on Jun–Dec orders, so the layout is judged on demand it did not see.</span></div>
+<div class="step"><b>Warehouse</b><span>24 aisles, 3 m apart; 50 bays of 1 m per aisle; racks on both sides. The 2,400 most-picked products get a bin; they cover 80.9% of test picks.</span></div>
+<div class="step"><b>Three rules</b><span><b style="color:inherit">Random</b>: no logic, the usual baseline. <b style="color:inherit">Across-aisle</b>: rank products by picks and fill the first bay of every aisle, then the second, and so on. <b style="color:inherit">Within-aisle</b>: fill the nearest aisle front to back, then the next.</span></div>
+<div class="step"><b>Why no solver</b><span>Matching products ranked by picks to bins ranked by distance is already optimal for a fixed distance per bin (the rearrangement inequality), so a sort does what an integer program would. The real question is which distance ranking fits how pickers walk, and that is what the test compares.</span></div>
+</div>
+
+<h2>What it found</h2>
+<div class="scroll"><table id="tbl"><thead><tr><th>Order size</th><th>Orders</th><th>Random</th><th>Across-aisle</th><th>Within-aisle</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Average metres walked per order; savings versus random in brackets.</p>
+<p><b>Big orders favour across-aisle.</b> A typical order here has about 16 lines, so the picker visits many aisles anyway; the walk along the front barely changes. What changes is how deep they go into each aisle, and across-aisle keeps the busy bins a few metres from the front of all of them.</p>
+<p><b>Small orders are a tie.</b> For 1–5 line orders, within-aisle matches across-aisle because the whole order can stay in the first few aisles. The right rule depends on the order profile: a wholesaler with long orders should slot across aisles; a parcel-style e-commerce operation should test both.</p>
+
+<h2>Limits</h2>
+<p>The baseline is random slotting, so a warehouse that already slots by popularity would save less. Distances use return routing on an assumed layout, not this company's building; real slotting also weighs product size and weight, items often ordered together, replenishment trips, and congestion when every picker heads for the same bays. Products are assumed to fit one bin each.</p>
+</main>
+
+<footer>
+<p>Atharva Sunkale · asunkale@asu.edu · <a href="https://www.linkedin.com/in/atharva-sunkale">linkedin.com/in/atharva-sunkale</a> · <a href="../">All projects</a> · Code: <a href="code/">Python (pandas, NumPy)</a></p>
+<p>Data: Chen, D. (2019). Online Retail II [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D</p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RULES=[['random','Random'],['across','Across-aisle'],['within','Within-aisle']];
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+let D,ri=1,gi=1,k=[0,0,0];const G=[['Small','3–5 lines'],['Medium','10–15 lines'],['Large','25–40 lines']];
+const X0=40,AW=22,YF=510,BH=9.4; // aisle spacing (px) and bay height (px)
+const ax=a=>X0+a*AW, by=b=>YF-14-(b+.5)*BH;
+function walk(p){ // return routing, metres
+  if(!p.length)return 0;const deep={};p.forEach(([a,b])=>{deep[a]=Math.max(deep[a]??-1,b)});
+  const A=Object.keys(deep).map(Number);
+  return 2*Math.max(...A)*D.layout.aisle_gap+A.reduce((s,a)=>s+2*(deep[a]+1)*D.layout.bay_len,0);
+}
+function draw(){
+  const oi=gi*4+k[gi],rule=RULES[ri][0],o=D.samples[oi],p=o.picks[rule],L=D.layout;
+  document.querySelectorAll('#rules button').forEach((b,k)=>b.setAttribute('aria-pressed',k===ri));
+  document.querySelectorAll('#ords button.g').forEach((b,j)=>b.setAttribute('aria-pressed',j===gi));
+  const H=D.heat[rule];let mx=0;H.forEach(r=>r.forEach(v=>{if(v>mx)mx=v}));
+  let g='';
+  for(let a=0;a<L.aisles;a++){
+    for(const side of [-1,1]){
+      const x=ax(a)+side*6-3.5;
+      g+=`<rect x="${x}" y="${by(L.bays-1)-BH/2}" width="7" height="${L.bays*BH}" fill="var(--rack)"/>`;
+      for(let b=0;b<L.bays;b++){const v=H[a][b];if(!v)continue;
+        g+=`<rect x="${x}" y="${(by(b)-BH/2).toFixed(1)}" width="7" height="${BH-.6}" fill="var(--red)" fill-opacity="${(.05+.95*Math.pow(v/mx,.75)).toFixed(2)}"/>`}
+    }
+  }
+  // route
+  const deep={};p.forEach(([a,b])=>{deep[a]=Math.max(deep[a]??-1,b)});
+  const A=Object.keys(deep).map(Number).sort((x,y)=>x-y);
+  if(A.length){
+    const yf=YF;
+    g+=`<line x1="${X0-22}" y1="${yf}" x2="${ax(A[A.length-1])}" y2="${yf}" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>`;
+    A.forEach(a=>{g+=`<line x1="${ax(a)}" y1="${yf}" x2="${ax(a)}" y2="${by(deep[a]).toFixed(1)}" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>`});
+  }
+  g+=p.map(([a,b])=>`<circle cx="${ax(a)}" cy="${by(b).toFixed(1)}" r="4.2" fill="var(--blue)" stroke="var(--bg)" stroke-width="1.5"/>`).join('');
+  g+=`<rect x="${X0-34}" y="${YF-9}" width="18" height="18" fill="var(--ink)"/><text x="${X0-25}" y="${YF+28}" font-size="13" text-anchor="middle" fill="var(--mute)">Dock</text>`;
+  g+=`<text x="${ax(0)}" y="${by(L.bays-1)-14}" font-size="12" text-anchor="middle" fill="var(--mute)">1</text><text x="${ax(L.aisles-1)}" y="${by(L.bays-1)-14}" font-size="12" text-anchor="middle" fill="var(--mute)">${L.aisles}</text><text x="${(ax(0)+ax(L.aisles-1))/2}" y="${by(L.bays-1)-14}" font-size="12" text-anchor="middle" fill="var(--mute)">Aisle</text>`;
+  $('wh').innerHTML=g;
+  const m=walk(p),mr=walk(o.picks.random),S=D.summary,save=100*(1-S[rule].km/S.random.km);
+  $('rec').innerHTML=`<span class="note">Order ${esc(o.invoice)}: ${o.lines} lines, ${p.length} in the pick area</span>
+  <b class="big">${fmt(m)} m walked with ${esc(RULES[ri][1].toLowerCase())}</b>
+  <div class="nums"><div><b>${rule==='random'?'—':(m<mr?'−':'+')+Math.abs(100*(1-m/mr)).toFixed(0)+'%'}</b>this order vs random (${fmt(mr)} m)</div><div><b>${Object.keys(deep).length}</b>aisles entered</div>
+  <div><b>${fmt(S[rule].m_per_order)} m</b>average per test order</div><div><b>${rule==='random'?'Baseline':save.toFixed(1)+'%'}</b>${rule==='random'?'for comparison':'less walking than random'}</div></div>`;
+  const vals=RULES.map(([r,n],k)=>({k,n,v:S[r].km}));const top=Math.max(...vals.map(v=>v.v));
+  $('bars').innerHTML=`<p class="note" style="margin:0 0 4px">Total walking over all ${fmt(D.facts.test_orders)} test orders</p>`+vals.map(v=>`<div class="bar${v.k===ri?' on':''}"><span>${esc(v.n)}</span><i style="width:${(v.v/top*100).toFixed(1)}%"></i><em>${fmt(v.v)} km</em></div>`).join('');
+}
+function table(){
+  const lab={'1-5':'1–5 lines','6-15':'6–15 lines','16-40':'16–40 lines','41+':'41+ lines'};
+  $('tbl').tBodies[0].innerHTML=D.by_size.map(r=>{const best=Math.min(r.across,r.within);
+    const c=k=>`<td class="${Math.abs(r[k]-best)/best<.02?'win':''}">${fmt(r[k])} m (−${(100*(1-r[k]/r.random)).toFixed(0)}%)</td>`;
+    return `<tr><td>${esc(lab[r.size]||r.size)}</td><td>${fmt(r.orders)}</td><td>${fmt(r.random)} m</td>${c('across')}${c('within')}</tr>`}).join('');
+}
+async function load(){
+  try{
+    D=await (await fetch('page_data.json')).json();
+    $('rules').innerHTML=RULES.map(([r,n])=>`<button type="button" aria-pressed="false">${esc(n)}</button>`).join('');
+    $('ords').innerHTML=G.map(([a,b])=>`<button type="button" class="g" aria-pressed="false">${a} · ${b}</button>`).join('')+`<button type="button" id="nx">Another order</button>`;
+    document.querySelectorAll('#rules button').forEach((b,k)=>b.addEventListener('click',()=>{ri=k;draw()}));
+    document.querySelectorAll('#ords button.g').forEach((b,j)=>b.addEventListener('click',()=>{gi=j;draw()}));$('nx').addEventListener('click',()=>{k[gi]=(k[gi]+1)%4;draw()});
+    $('status').hidden=true;$('app').hidden=false;table();draw();
+  }catch(e){$('status').textContent='Could not load the results (page_data.json).'}
+}
+load();
+}
+</script>
+</body>
+</html>
